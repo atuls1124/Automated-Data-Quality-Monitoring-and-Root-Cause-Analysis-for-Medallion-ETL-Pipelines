@@ -31,6 +31,7 @@ incidents/*.json
 spark-warehouse/
 derby.log
 metastore_db/
+.hadoop/
 
 # OS / IDE
 .DS_Store
