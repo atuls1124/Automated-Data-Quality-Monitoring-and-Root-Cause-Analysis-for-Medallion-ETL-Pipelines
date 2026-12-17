@@ -10,6 +10,10 @@ Silent data quality (DQ) failures in multi-hop Medallion (Bronze $\rightarrow$ S
 
 See [docs/architecture.md](docs/architecture.md) for the full architecture and metadata schema.
 
+## Dashboard Preview
+
+![Streamlit Monitoring & RCA Dashboard](docs/assets/dashboard_demo.png)
+
 ## Quickstart (<= 5 Commands)
 
 ```powershell
