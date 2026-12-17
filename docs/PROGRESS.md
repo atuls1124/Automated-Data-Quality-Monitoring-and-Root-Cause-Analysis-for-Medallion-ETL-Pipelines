@@ -1,14 +1,15 @@
 # Project Progress Tracker (`docs/PROGRESS.md`)
 
-## Current Status: Phase P3 (Rule Checks + GE Baseline) — Starting
+## Current Status: Phase P4 (Fault Injector) — Starting
 
 ### Completed
-- **Phase P1**: Environment detection (`docs/ENV.md`), problem statement (`docs/problem_statement.md`), architecture (`docs/architecture.md`), decisions (`docs/DECISIONS.md`), venv + `requirements.lock`, `check_env.ps1` PASSED.
-- **Phase P2**: Seeded Olist + JSONL generator (`scripts/generate_dataset.py`, `docs/dataset.md`), SQLAlchemy metadata DB (`src/metadata/db.py`), PySpark Medallion Bronze/Silver/Gold + Quarantine (`src/etl/medallion.py`), idempotent checkpoint-resumable scheduler (`src/etl/scheduler.py`), `tests/test_etl.py` PASSED.
+- **Phase P1**: Environment detection, problem statement, architecture, decisions, venv + `requirements.lock`, `check_env.ps1` PASSED.
+- **Phase P2**: Dataset generator, metadata DB, Medallion ETL with idempotency & crash-resume, `tests/test_etl.py` PASSED.
+- **Phase P3**: YAML RuleEngine (`configs/dq_rules.yaml`, `src/monitoring/rules.py`) + Great Expectations Baseline B1 (`src/monitoring/ge_baseline.py`), `tests/test_rules.py` PASSED.
 
 ### In Progress
-- **Phase P3**: YAML-driven Rule Engine (`configs/dq_rules.yaml`, `src/monitoring/rules.py`) + Great Expectations Baseline B1 (`src/monitoring/ge_baseline.py`).
+- **Phase P4**: Controlled Fault Injector (`faults/injector.py`) with 8-class taxonomy, configurable severities (1%, 5%, 20%), seeded ground-truth labels.
 
 ### Next Steps
-- Phase P4: Fault Injector (`faults/injector.py`) with 8+ fault types and ground truth.
-- Phase P5: Statistical & Drift Engine (Z-score, IQR, Isolation Forest, PSI, KS-test).
+- Phase P5: Statistical & Drift Engine (`src/monitoring/statistical.py`).
+- Phase P6: Lineage-aware Root Cause Analysis Engine (`src/monitoring/rca.py`).

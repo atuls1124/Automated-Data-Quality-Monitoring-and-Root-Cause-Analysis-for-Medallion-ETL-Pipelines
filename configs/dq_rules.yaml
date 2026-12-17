@@ -1,0 +1,195 @@
+# Declarative Data Quality Rules for Medallion ETL Monitoring
+
+tables:
+  orders:
+    layer: bronze
+    primary_key: [order_id]
+    required_columns:
+      - order_id
+      - customer_id
+      - order_status
+      - order_purchase_timestamp
+      - order_approved_at
+      - order_estimated_delivery_date
+    completeness:
+      order_id: 1.0
+      customer_id: 0.995
+      order_status: 0.995
+      order_purchase_timestamp: 0.995
+    uniqueness:
+      - order_id
+    freshness:
+      min_rows: 100
+
+  order_items:
+    layer: bronze
+    primary_key: [order_id, order_item_id]
+    required_columns:
+      - order_id
+      - order_item_id
+      - product_id
+      - seller_id
+      - shipping_limit_date
+      - price
+      - freight_value
+    completeness:
+      order_id: 1.0
+      product_id: 0.995
+      seller_id: 0.995
+      price: 0.995
+      freight_value: 0.995
+    uniqueness:
+      - order_id,order_item_id
+    range:
+      price: {min: 0.01, max: 50000.0}
+      freight_value: {min: 0.0, max: 10000.0}
+    freshness:
+      min_rows: 100
+
+  customers:
+    layer: bronze
+    primary_key: [customer_id]
+    required_columns:
+      - customer_id
+      - customer_unique_id
+      - customer_zip_code_prefix
+      - customer_city
+      - customer_state
+    completeness:
+      customer_id: 1.0
+      customer_state: 0.995
+    uniqueness:
+      - customer_id
+    freshness:
+      min_rows: 50
+
+  products:
+    layer: bronze
+    primary_key: [product_id]
+    required_columns:
+      - product_id
+      - product_category_name
+      - product_weight_g
+    completeness:
+      product_id: 1.0
+      product_category_name: 0.99
+    uniqueness:
+      - product_id
+    range:
+      product_weight_g: {min: 1.0, max: 100000.0}
+    freshness:
+      min_rows: 50
+
+  payments:
+    layer: bronze
+    primary_key: [order_id, payment_sequential]
+    required_columns:
+      - order_id
+      - payment_sequential
+      - payment_type
+      - payment_installments
+      - payment_value
+    completeness:
+      order_id: 1.0
+      payment_type: 0.995
+      payment_value: 0.995
+    uniqueness:
+      - order_id,payment_sequential
+    range:
+      payment_value: {min: 0.01, max: 100000.0}
+      payment_installments: {min: 1, max: 36}
+    freshness:
+      min_rows: 100
+
+  reviews:
+    layer: bronze
+    primary_key: [review_id]
+    required_columns:
+      - review_id
+      - order_id
+      - review_score
+    completeness:
+      review_id: 1.0
+      order_id: 0.995
+      review_score: 0.995
+    uniqueness:
+      - review_id
+    range:
+      review_score: {min: 1, max: 5}
+    freshness:
+      min_rows: 100
+
+  clickstream_events:
+    layer: bronze
+    primary_key: [event_id]
+    required_columns:
+      - event_id
+      - event_ts
+      - customer_id
+      - order_id
+      - event_type
+      - device_type
+      - session_duration_sec
+    completeness:
+      event_id: 1.0
+      event_ts: 0.995
+      customer_id: 0.995
+      event_type: 0.995
+    uniqueness:
+      - event_id
+    range:
+      session_duration_sec: {min: 0, max: 86400}
+    freshness:
+      min_rows: 100
+
+referential_integrity:
+  - name: fk_order_items_to_orders
+    child_layer: silver
+    child_table: order_items
+    child_column: order_id
+    parent_layer: silver
+    parent_table: orders
+    parent_column: order_id
+    min_match_rate: 0.99
+
+  - name: fk_order_items_to_products
+    child_layer: silver
+    child_table: order_items
+    child_column: product_id
+    parent_layer: silver
+    parent_table: products
+    parent_column: product_id
+    min_match_rate: 0.99
+
+  - name: fk_orders_to_customers
+    child_layer: silver
+    child_table: orders
+    child_column: customer_id
+    parent_layer: silver
+    parent_table: customers
+    parent_column: customer_id
+    min_match_rate: 0.99
+
+  - name: fk_payments_to_orders
+    child_layer: silver
+    child_table: payments
+    child_column: order_id
+    parent_layer: silver
+    parent_table: orders
+    parent_column: order_id
+    min_match_rate: 0.99
+
+reconciliation:
+  - name: recon_order_items_silver_to_gold
+    source_layer: silver
+    source_table: order_items
+    target_layer: gold
+    target_table: fact_order_items
+    max_row_loss_rate: 0.01
+
+statistical_thresholds:
+  zscore_threshold: 3.0
+  iqr_multiplier: 1.5
+  psi_threshold: 0.20
+  ks_alpha: 0.01
+  iforest_contamination: 0.05
