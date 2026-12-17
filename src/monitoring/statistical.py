@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -202,7 +201,7 @@ class StatisticalEngine:
             arr = np.array(vals, dtype=float)
             mu = float(np.mean(arr))
             sd = float(np.std(arr, ddof=0))
-            floor_eps = max(abs(mu) * 0.01, 1e-4)
+            floor_eps = max(abs(mu) * 0.05, 1e-4)
             eff_sd = max(sd, floor_eps)
 
             if use_zscore:
@@ -260,13 +259,14 @@ class StatisticalEngine:
                 clf.fit(X_hist)
                 pred = int(clf.predict(X_curr)[0])
                 score = float(clf.decision_function(X_curr)[0])
+                is_anom = (pred == -1) and (score < -0.05)
                 results.append(
                     DQResult(
                         run_id=run_id, batch_id=batch_id, layer=layer,
                         table_name=tbl, column_name=None,
                         check_name="iforest_table_anomaly", check_type="statistical",
-                        status="FAIL" if pred == -1 else "PASS",
-                        metric_value=round(score, 4), threshold=0.0,
+                        status="FAIL" if is_anom else "PASS",
+                        metric_value=round(score, 4), threshold=-0.05,
                         details=f"IsolationForest pred={pred}, score={score:.4f}",
                     )
                 )

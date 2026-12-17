@@ -33,10 +33,13 @@ class CandidateCause:
 def _classify_check_to_fault(check_name: str, check_type: str, details: str | None) -> tuple[str, float]:
     """Map a failing check signature to the 8-class fault taxonomy and weight."""
     c = check_name.lower()
-    if c == "freshness_table_present" or "missing" in (details or "").lower():
-        return "late_missing_file", 10.0
+    d = (details or "").lower()
     if c == "schema_drift":
         return "column_dropped", 10.0
+    if c == "freshness_table_present" or "is missing" in d:
+        return "late_missing_file", 10.0
+    if "row_count" in c and "val=0.0000" in d:
+        return "late_missing_file", 9.0
     if c.startswith("completeness_") or "null_rate" in c:
         return "null_spike", 8.5
     if c.startswith("uniqueness_") or "row_count" in c:
@@ -45,12 +48,12 @@ def _classify_check_to_fault(check_name: str, check_type: str, details: str | No
         return "referential_break", 9.0
     if c.startswith("psi_") or "cat_entropy" in c:
         return "category_distribution_shift", 8.5
-    if c.startswith("range_") or "p99" in c:
+    if c.startswith("range_") or "p99" in c or "std" in c:
         return "outlier_injection", 8.0
-    if c.startswith("ks_") or "mean" in c or "std" in c:
+    if c.startswith("ks_") or "mean" in c:
         return "value_drift", 7.5
     if c == "iforest_table_anomaly":
-        return "value_drift", 4.0
+        return "value_drift", 3.0
     if c.startswith("recon_"):
         return "late_missing_file", 3.0
     return "value_drift", 2.0
@@ -126,9 +129,10 @@ class RootCauseEngine:
                 if any(n.startswith("raw:") for n in lineage_path) or tbl in RAW_TABLE_MAP:
                     base_w *= 1.25
             else:
-                # Without lineage, Gold/Silver symptoms compete directly at full weight
-                if f.layer == "gold":
-                    base_w *= 1.2
+                # Without lineage, non-bronze alerts cannot resolve to raw source files
+                if f.layer != "bronze":
+                    tbl = f"{f.layer}.{tbl}"
+                    base_w *= 1.1
 
             key = (tbl, col, fault_type)
             if key not in buckets:

@@ -31,7 +31,17 @@ See [docs/architecture.md](docs/architecture.md) for the full architecture and m
 
 ## Evaluation Results
 
-*(Populated automatically from `results/` after running `scripts/run_experiments.py`)*
+Measured across **220 controlled experiments** (192 faulted across 8 fault types $\times$ 3 severities + 28 clean runs) and 10 paired overhead trials (`results/summary_metrics.json`):
+
+| Baseline | Precision | Recall | $F_1$ | FPR | RCA Top-1 | RCA Top-3 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **B1 (Great Expectations)** | 1.000 | 0.438 | 0.609 | 0.000 | — | — |
+| **B2 (YAML Rules Only)** | 1.000 | 0.563 | 0.720 | 0.000 | — | — |
+| **B3 (Rules + Statistical)** | 1.000 | 0.948 | 0.973 | 0.000 | 78.65% | 86.46% |
+| **B4 (Full + Lineage RCA)** | 1.000 | 0.948 | **0.973** | 0.000 | **86.98%** | **94.79%** |
+
+- **Statistical Significance (B3 vs B4 Top-1 RCA)**: Exact McNemar's test $p = 3.1 \times 10^{-5}$.
+- **Runtime Overhead**: **6.94% $\pm$ 3.90%** (95% CI: `[4.14%, 9.73%]`), well below the `< 15%` hypothesis threshold.
 
 ## Design Decisions & Limitations
 

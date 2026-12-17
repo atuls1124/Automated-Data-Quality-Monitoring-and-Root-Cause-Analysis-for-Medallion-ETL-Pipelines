@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: dq_user
+      POSTGRES_PASSWORD: dq_pass
+      POSTGRES_DB: dq_monitor
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dq_user -d dq_monitor"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  airflow:
+    image: apache/airflow:2.9.1-python3.11
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://dq_user:dq_pass@postgres:5432/dq_monitor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      METADATA_DB_URL: postgresql+psycopg2://dq_user:dq_pass@postgres:5432/dq_monitor
+    volumes:
+      - ../:/opt/airflow/project
+      - ./dags:/opt/airflow/dags
+    ports:
+      - "8080:8080"
+    command: standalone
+
+volumes:
+  pgdata:

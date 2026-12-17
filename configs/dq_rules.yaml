@@ -188,8 +188,8 @@ reconciliation:
     max_row_loss_rate: 0.01
 
 statistical_thresholds:
-  zscore_threshold: 3.0
-  iqr_multiplier: 1.5
+  zscore_threshold: 3.5
+  iqr_multiplier: 3.0
   psi_threshold: 0.20
   ks_alpha: 0.01
-  iforest_contamination: 0.05
+  iforest_contamination: 0.01

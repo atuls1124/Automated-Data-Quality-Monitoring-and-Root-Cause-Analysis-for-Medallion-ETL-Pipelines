@@ -318,13 +318,14 @@ def run_gold(
     # agg_daily_events from semi-structured JSONL stream
     events_df = _read_silver("clickstream_events")
     if events_df is not None and "event_ts" in events_df.columns:
+        grp_cols = ["event_date"] + [c for c in ("event_type", "device_type") if c in events_df.columns]
+        agg_exprs = [F.count("*").alias("event_count")]
+        if "session_duration_sec" in events_df.columns:
+            agg_exprs.append(F.avg("session_duration_sec").alias("avg_session_sec"))
         agg_events = (
             events_df.withColumn("event_date", F.to_date("event_ts"))
-            .groupBy("event_date", "event_type", "device_type")
-            .agg(
-                F.count("*").alias("event_count"),
-                F.avg("session_duration_sec").alias("avg_session_sec"),
-            )
+            .groupBy(*grp_cols)
+            .agg(*agg_exprs)
         )
         agg_events.write.mode("overwrite").parquet(str(gold_batch_dir / "agg_daily_events"))
         total_rows += agg_events.count()
